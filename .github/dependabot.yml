@@ -12,6 +12,11 @@ updates:
         versions: [">= 5.2", "< 6"]
       - dependency-name: "rails"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    groups:
+      bundler-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
 
   - package-ecosystem: "bundler"
     directory: "/"
@@ -36,8 +41,18 @@ updates:
       # For all packages, ignore all patch updates
       - dependency-name: "*"
         update-types: ["version-update:semver-patch"]
+    groups:
+      npm-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
 
   - package-ecosystem: "github-actions"
     directory: ".github/workflows"
     schedule:
       interval: "weekly"
+    groups:
+      github-actions-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
