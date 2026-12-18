@@ -47,6 +47,53 @@ updates:
         patterns:
           - "*"
 
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "wednesday" # after the github-actions updates, so setup-ruby knows new Ruby versions
+    cooldown:
+      default-days: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  - package-ecosystem: "docker"
+    directory: "/"
+    target-branch: master # additional config for minor updates, see https://github.com/dependabot/dependabot-core/issues/1778#issuecomment-1988140219
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 5
+    labels:
+      - "manually"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-patch"]
+
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    target-branch: master # additional config for minor updates, see https://github.com/dependabot/dependabot-core/issues/1778#issuecomment-1988140219
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 5
+    labels:
+      - "manually"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-patch"]
+
   - package-ecosystem: "github-actions"
     directory: ".github/workflows"
     schedule:
