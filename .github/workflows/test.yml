@@ -1,7 +1,7 @@
 name: Rails Tests
 
 on:
-  - workflow_dispatch
+  - push
 
 env:
   RAILS_ENV: test
@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   test:
+    name: Rails tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

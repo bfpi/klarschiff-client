@@ -1,7 +1,7 @@
 name: RuboCop
 
 on:
-  - workflow_dispatch
+  - push
 
 permissions:
   contents: read
@@ -11,7 +11,7 @@ env:
 
 jobs:
   rubocop:
-    name: Run
+    name: RuboCop
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

@@ -1,14 +1,14 @@
 name: Stylesheets
 
 on:
-  - workflow_dispatch
+  - push
 
 permissions:
   contents: read
 
 jobs:
   stylelint:
-    name: CSS files
+    name: Stylelint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
