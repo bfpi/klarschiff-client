@@ -1,0 +1,93 @@
+name: Dependabot auto-merge
+
+on:
+  - pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  # Security updates are grouped in *-security groups (see dependabot.yml)
+  security-labels:
+    if: ${{ github.actor == 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    outputs:
+      security: ${{ steps.classify.outputs.security }}
+      major: ${{ steps.classify.outputs.major }}
+    steps:
+      - name: Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: "${{ secrets.GITHUB_TOKEN }}"
+      - name: Classify update
+        id: classify
+        env:
+          GROUP: ${{ steps.metadata.outputs.dependency-group }}
+          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
+        run: |
+          echo "group=${GROUP:-none}, update type=${UPDATE_TYPE}"
+          if [[ "${GROUP}" == *-security ]]; then
+            echo "security=true" >> "$GITHUB_OUTPUT"
+          fi
+          if [ "${UPDATE_TYPE}" = "version-update:semver-major" ]; then
+            echo "major=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Label security update with fixed advisory severities
+        if: ${{ steps.classify.outputs.security == 'true' }}
+        env:
+          DEPENDENCIES: ${{ steps.metadata.outputs.updated-dependencies-json }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          advisories() {
+            gh api -X GET advisories -f ecosystem="$1" -f affects="$2@$3" -f per_page=100 \
+              --jq '.[] | "\(.ghsa_id) \(.severity)"' | sort -u
+          }
+          severities=""
+          while read -r ecosystem name previous new; do
+            case "${ecosystem}" in
+              bundler) ecosystem=rubygems ;;
+              npm_and_yarn) ecosystem=npm ;;
+              github_actions) ecosystem=actions ;;
+              *) continue ;;
+            esac
+            fixed=$(comm -23 <(advisories "${ecosystem}" "${name}" "${previous#v}") \
+                             <(advisories "${ecosystem}" "${name}" "${new#v}"))
+            echo "${name} ${previous} -> ${new} fixes: ${fixed:-no known advisory}"
+            severities="${severities} $(echo "${fixed}" | awk '{print $2}')"
+          done < <(jq -r '.[] | "\(.packageEcosystem) \(.dependencyName) \(.prevVersion) \(.newVersion)"' <<< "${DEPENDENCIES}")
+          labels=security
+          for severity in $(echo ${severities} | tr ' ' '\n' | sed 's/^medium$/moderate/' | grep -xE 'low|moderate|high|critical' | sort -u); do
+            labels="${labels},severity:${severity}"
+          done
+          echo "labels: ${labels}"
+          gh pr edit "${PR_URL}" --add-label "${labels}"
+
+  # Only security updates are merged automatically, regular and major updates stay manual.
+  # The merge waits for the required status checks of the branch protection.
+  # Approve and merge use a token of the organization's GitHub App.
+  dependabot-automerge:
+    runs-on: ubuntu-latest
+    needs: security-labels
+    if: ${{ needs.security-labels.outputs.security == 'true' && needs.security-labels.outputs.major != 'true' }}
+    permissions: {}
+    steps:
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.AUTOMERGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Enable auto-merge for security update
+        run: |
+          gh pr review --approve "${PR_URL}"
+          gh pr edit --add-label "automerge" "${PR_URL}"
+          gh pr merge --auto --squash --delete-branch "${PR_URL}"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
