@@ -11,7 +11,7 @@ env:
 
 jobs:
   erblint:
-    name: ERB files
+    name: ERB Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

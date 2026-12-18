@@ -1,14 +1,14 @@
 name: Javascripts
 
 on:
-  - workflow_dispatch
+  - push
 
 permissions:
   contents: read
 
 jobs:
   eslint:
-    name: Plain JS files
+    name: ESLint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -17,7 +17,7 @@ jobs:
           node-version-file: '.nvmrc'
       - run: bin/eslint
   coffeelint:
-    name: Coffee JS files
+    name: CoffeeLint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
