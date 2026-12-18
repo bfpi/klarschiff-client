@@ -6,12 +6,14 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 5
     versioning-strategy: lockfile-only
     ignore:
       - dependency-name: "bootstrap"
         versions: [">= 5.2", "< 6"]
-      - dependency-name: "rails"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       bundler-security:
         applies-to: security-updates
@@ -20,9 +22,11 @@ updates:
 
   - package-ecosystem: "bundler"
     directory: "/"
-    target-branch: master # additional config for bundler, see https://github.com/dependabot/dependabot-core/issues/1778#issuecomment-1988140219
+    target-branch: master # additional config for major updates, see https://github.com/dependabot/dependabot-core/issues/1778#issuecomment-1988140219
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 5
     versioning-strategy: increase-if-necessary
     labels:
       - "manually"
@@ -30,12 +34,14 @@ updates:
       - dependency-name: "bootstrap"
         versions: [">= 5.2", "< 6"]
       - dependency-name: "*"
-        update-types: ["version-update:semver-patch"]
+        update-types: ["version-update:semver-patch", "version-update:semver-minor"]
 
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 5
     versioning-strategy: "lockfile-only"
     ignore:
       # For all packages, ignore all patch updates
@@ -51,6 +57,8 @@ updates:
     directory: ".github/workflows"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 5
     groups:
       github-actions:
         patterns:
